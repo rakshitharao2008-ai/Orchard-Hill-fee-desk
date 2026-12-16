@@ -1,0 +1,792 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Orchard Hill fee desk</title>
+<meta name="claude:search" content="A college fee payment management system for a sample college. Students see their fee statement, pay dues by UPI, card or net banking in a simulated flow, and view receipts. An accounts office view shows collections, overdue students and offline payment entry. Resembles a college ERP or fee portal.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout concept: an accounts ledger. Hairline-ruled panels, mono figures, one deep green accent, double rule under totals. */
+:root{
+  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#F4F6F2; --surface:#FFFFFF; --surface-2:#E9EEE9; --ink:#15201B; --ink-2:#51605A; --line:#D6DDD6;
+  --accent:#0D6A57; --accent-ink:#FFFFFF; --accent-soft:#D9EEE7; --accent-mid:#8CBFB1;
+  --good:#1B7448; --good-soft:#DAF0E2; --warn:#82540A; --warn-soft:#F9EBCB; --bad:#AE3326; --bad-soft:#F7DFDA;
+  --scrim:rgba(8,14,11,.55);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1613; --surface:#162019; --surface-2:#1E2A24; --ink:#E8EEEA; --ink-2:#9FB0A8; --line:#2B3A33;
+    --accent:#4CC2A3; --accent-ink:#06211A; --accent-soft:#17352D; --accent-mid:#2E7D6B;
+    --good:#6FD39B; --good-soft:#173525; --warn:#E3B04B; --warn-soft:#3A2E14; --bad:#F0877B; --bad-soft:#3E1D19;
+    --scrim:rgba(0,0,0,.65); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1613; --surface:#162019; --surface-2:#1E2A24; --ink:#E8EEEA; --ink-2:#9FB0A8; --line:#2B3A33;
+  --accent:#4CC2A3; --accent-ink:#06211A; --accent-soft:#17352D; --accent-mid:#2E7D6B;
+  --good:#6FD39B; --good-soft:#173525; --warn:#E3B04B; --warn-soft:#3A2E14; --bad:#F0877B; --bad-soft:#3E1D19;
+  --scrim:rgba(0,0,0,.65); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--font-body);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+ul,ol{padding:0;list-style:none}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.muted{color:var(--ink-2)}
+.small{font-size:13px}
+.mono{font-family:var(--font-mono);font-size:.92em}
+.num{font-variant-numeric:tabular-nums}
+.r{text-align:right}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+.site{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-right:auto}
+.mark{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font:700 15px var(--font-display);letter-spacing:.02em}
+.brand-t{display:flex;flex-direction:column;line-height:1.15}
+.brand-t b{font:700 16px var(--font-display)}
+.brand-t small{color:var(--ink-2);font-size:12px}
+.nav{display:flex;flex-wrap:wrap;gap:2px}
+.nav a{padding:8px 12px;border-radius:6px;color:var(--ink-2);text-decoration:none;font-weight:500;font-size:14px}
+.nav a:hover{color:var(--ink);background:var(--surface-2)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.demo{background:var(--surface-2);color:var(--ink-2);font-size:13px;padding-block:7px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:8px;border:1px solid transparent;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;line-height:1.2}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{background:var(--surface-2)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.linkbtn{background:none;border:0;padding:0;color:var(--accent);font-weight:600;font-size:13px;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+
+/* type */
+.eyebrow{font:500 12px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;letter-spacing:-.015em}
+.h-hero{font-size:clamp(2.1rem,5.2vw,3.5rem);line-height:1.04;font-weight:700;letter-spacing:-.025em}
+.h-page{font-size:clamp(1.7rem,3.6vw,2.4rem);line-height:1.1;font-weight:700}
+.h-sec{font-size:clamp(1.3rem,2.6vw,1.7rem);line-height:1.2;font-weight:700}
+.h-panel{font-size:1.1rem;font-weight:700}
+.lede{font-size:1.06rem;color:var(--ink-2);max-width:56ch}
+
+/* sections */
+.sec{padding-block:48px}
+.sec+.sec{border-top:1px solid var(--line)}
+.page{padding-block:32px 56px}
+.page-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:24px}
+.picker{display:flex;flex-direction:column;gap:4px;min-width:min(100%,260px)}
+.picker label,.field label{font-size:12px;font-weight:600;color:var(--ink-2);letter-spacing:.03em}
+select,.inp{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%;min-width:0}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center;padding-block:48px 56px}
+.hero-copy{display:flex;flex-direction:column;gap:20px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.statement{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px;box-shadow:0 1px 0 var(--line)}
+.st-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.st-top b{display:block;font:700 17px var(--font-display)}
+.st-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 0;border-bottom:1px dashed var(--line);align-items:center}
+.st-row .amt{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.st-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:6px;padding-top:12px;border-top:3px double var(--ink-2)}
+.st-total b{font:700 26px var(--font-display);font-variant-numeric:tabular-nums}
+
+/* deadlines */
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.dl>div{padding:22px 24px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.dl>div:first-child{border-left:0}
+.dl .big{font:700 2rem var(--font-display);letter-spacing:-.02em;line-height:1}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:24px}
+.steps li{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:2px solid var(--ink)}
+.steps .n{font:500 13px var(--font-mono);color:var(--accent)}
+.steps b{font:700 1.05rem var(--font-display)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:24px}
+.two h3{font-size:1.1rem;margin-bottom:10px}
+.two li{padding:12px 0;border-top:1px solid var(--line)}
+.two li:last-child{border-bottom:1px solid var(--line)}
+
+/* tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table.t{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+table.t th{text-align:left;font:500 11.5px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-2);white-space:nowrap}
+table.t td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t th.r,table.t td.r{text-align:right}
+table.t td.num{font-variant-numeric:tabular-nums}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:28px}
+.notes div{padding:14px 0;border-top:1px solid var(--line)}
+.notes dt{font-weight:600;margin-bottom:2px}
+.notes dd{color:var(--ink-2)}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-paid{background:var(--good-soft);color:var(--good)}
+.p-over{background:var(--bad-soft);color:var(--bad)}
+.p-soon{background:var(--warn-soft);color:var(--warn)}
+.p-up{background:var(--surface-2);color:var(--ink-2)}
+
+/* student */
+.band{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.band>div{background:var(--surface);padding:16px 18px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.band .lab{font:500 11.5px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.band .val{font:700 1.55rem var(--font-display);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.band .val.bad{color:var(--bad)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-top:20px}
+.panel-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;padding:18px 20px;border-bottom:1px solid var(--line)}
+.frow{display:grid;grid-template-columns:28px minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.frow.head{padding-block:10px;background:var(--surface-2);font:500 11.5px var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.frow.is-paid{color:var(--ink-2)}
+.frow input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.c-name b{display:block;font-weight:600}
+.c-name small,.c-amt small{display:block;color:var(--ink-2);font-size:12.5px}
+.c-amt{font-variant-numeric:tabular-nums;font-weight:600}
+.c-amt small.fine{color:var(--bad);font-weight:500}
+.c-status{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.paybar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--surface-2);border-radius:0 0 10px 10px}
+.paytot{font:700 1.6rem var(--font-display);font-variant-numeric:tabular-nums;line-height:1.1}
+.rrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) auto;gap:12px;align-items:center;padding:13px 20px;border-bottom:1px solid var(--line)}
+.rrow:last-child{border-bottom:0}
+.empty{padding:28px 20px;color:var(--ink-2)}
+
+/* admin */
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;margin-top:20px}
+.grid2 .panel{margin-top:0}
+.pad{padding:18px 20px}
+.chart{display:block;width:100%;height:auto;max-width:560px}
+.chart .axis{fill:var(--ink-2);font:11px var(--font-body)}
+.chart .val{fill:var(--ink);font:600 11px var(--font-body)}
+.cbar{display:grid;grid-template-columns:minmax(86px,130px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0}
+.cbar+.cbar{border-top:1px dashed var(--line)}
+.track{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--surface-2)}
+.track i{display:block;height:100%}
+.s-paid{background:var(--accent)} .s-over{background:var(--bad)} .s-later{background:var(--accent-mid)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:var(--ink-2)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 160px;min-width:0}
+.who b{display:block;font-weight:600}
+.who span{color:var(--ink-2);font-size:12.5px}
+.foot-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:14px 20px;border-top:1px solid var(--line)}
+
+/* footer */
+.foot{border-top:1px solid var(--line);padding-block:32px 40px;color:var(--ink-2);font-size:14px}
+.foot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.foot b{display:block;color:var(--ink);margin-bottom:4px}
+
+/* modal + toast */
+.overlay{position:fixed;inset:0;z-index:100;background:var(--scrim);display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+.modal{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(540px,100%);max-height:100%;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.modal h2{font-size:1.3rem}
+.lines{border-top:1px solid var(--line)}
+.lines div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.lines .fine{color:var(--bad)}
+.lines .tot{border-top:3px double var(--ink-2);border-bottom:0;font:700 1.15rem var(--font-display);padding-top:12px}
+.lines span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.methods{display:flex;flex-direction:column;gap:8px}
+.method{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.method.on{border-color:var(--accent);background:var(--accent-soft)}
+.method input{margin-top:3px;accent-color:var(--accent)}
+.method b{display:block}
+.spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .9s linear infinite;margin:12px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.tick{width:52px;height:52px;border-radius:50%;background:var(--good-soft);color:var(--good);display:grid;place-items:center}
+.receipt-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;font-size:14px}
+.kv dt{color:var(--ink-2)}
+.copybox{width:100%;min-height:120px;font:12px/1.5 var(--font-mono);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:120;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:8px;font-size:14px;max-width:min(92vw,460px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.lock{overflow:hidden}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:28px;padding-block:32px 40px}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two,.notes,.foot-grid{grid-template-columns:minmax(0,1fr);gap:20px}
+  .notes{gap:0}
+}
+@media (max-width:720px){
+  .band{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dl{grid-template-columns:minmax(0,1fr)}
+  .dl>div{border-left:0;border-top:1px solid var(--line)}
+  .dl>div:first-child{border-top:0}
+  .frow.head{display:none}
+  .frow{grid-template-columns:28px minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+  .c-chk{grid-row:1/3}
+  .c-name{grid-column:2;grid-row:1}
+  .c-amt{grid-column:3;grid-row:1;text-align:right}
+  .c-due{grid-column:2;grid-row:2;color:var(--ink-2);font-size:13px}
+  .c-status{grid-column:3;grid-row:2;align-items:flex-end}
+  .rrow{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+  .rrow .rr-method,.rrow .rr-date{color:var(--ink-2);font-size:13px}
+  .sec{padding-block:36px}
+}
+@media (max-width:480px){
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .cbar{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .cbar .track{grid-column:1/3;grid-row:2}
+}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+</style>
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="#home"><span class="mark" aria-hidden="true">OH</span><span class="brand-t"><b>Orchard Hill College</b><small>Fee desk</small></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#fees" data-nav="fees">Fee structure</a>
+      <a href="#student" data-nav="student">Student portal</a>
+      <a href="#admin" data-nav="admin">Accounts office</a>
+    </nav>
+    <button class="btn btn-ghost sm" id="themeBtn" type="button" data-action="theme">Dark mode</button>
+  </div>
+</header>
+<div class="demo"><div class="wrap">Sample college with sample data. Payments here are simulated and no money moves.</div></div>
+
+<main>
+<!-- HOME -->
+<section data-view="home" id="v-home">
+  <div class="wrap hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Academic year 2026–27 · Odd semester</p>
+      <h1 class="h-hero">Pay your college fees online and keep every receipt.</h1>
+      <p class="lede">See what is due, pay by UPI, card or net banking, and get a receipt straight away. The accounts office sees each payment as it happens, so there is no queue and no follow-up.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#student">Open student portal</a>
+        <a class="btn btn-ghost" href="#fees">View fee structure</a>
+      </div>
+    </div>
+    <div class="statement" id="heroStatement" aria-label="Sample fee statement"></div>
+  </div>
+
+  <div class="wrap" style="padding-bottom:48px"><div class="dl" id="deadlines"></div></div>
+
+  <div style="border-top:1px solid var(--line)">
+    <div class="wrap sec">
+      <p class="eyebrow">How it works</p>
+      <h2 class="h-sec" style="margin-top:6px">From fee statement to receipt in four steps</h2>
+      <ol class="steps">
+        <li><span class="n">STEP 1</span><b>Find your statement</b><span class="muted">Open the student portal to see every fee head with its due date and status.</span></li>
+        <li><span class="n">STEP 2</span><b>Choose what to pay</b><span class="muted">Overdue and near-due items are ticked for you. Late fines are shown before you pay.</span></li>
+        <li><span class="n">STEP 3</span><b>Pay online</b><span class="muted">Use UPI, a debit or credit card, or net banking. Pay one item or several in one go.</span></li>
+        <li><span class="n">STEP 4</span><b>Get the receipt</b><span class="muted">It appears in your history at once, and the accounts office sees the payment too.</span></li>
+      </ol>
+    </div>
+  </div>
+
+  <div style="border-top:1px solid var(--line)">
+    <div class="wrap sec">
+      <div class="two">
+        <div>
+          <h3>For students and parents</h3>
+          <ul>
+            <li>See every fee head with its due date and any concession applied.</li>
+            <li>Pay one item or all dues at once.</li>
+            <li>Find old receipts without a visit to the office.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>For the accounts office</h3>
+          <ul>
+            <li>Track collection against the fees that have fallen due.</li>
+            <li>See which students are overdue and for how long.</li>
+            <li>Record cash, cheque and demand draft payments with a receipt number.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEES -->
+<section data-view="fees" id="v-fees" hidden>
+  <div class="wrap page">
+    <p class="eyebrow">Academic year 2026–27</p>
+    <h1 class="h-page" style="margin-top:6px">Fee structure</h1>
+    <p class="lede" style="margin-top:10px">Amounts are in rupees and apply to every student in the course before any concession. Tuition is charged in two terms.</p>
+    <div class="tablewrap" style="margin-top:24px"><table class="t" id="feeTable"></table></div>
+    <dl class="notes">
+      <div><dt>Due dates</dt><dd>Term 1 tuition, lab and library, and the development fund are due on 15 Jul 2026. The exam fee is due on 20 Dec 2026 and Term 2 tuition on 15 Jan 2027.</dd></div>
+      <div><dt>Late fine</dt><dd>₹10 for each day after the due date, up to a maximum of ₹500 per fee item.</dd></div>
+      <div><dt>Concessions</dt><dd>Merit concession of 25% and first-graduate concession of 50% apply to tuition only and are already reflected in the student portal.</dd></div>
+      <div><dt>Payment methods</dt><dd>UPI, debit or credit card and net banking online. Cash, cheque and demand draft at the accounts office counter.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- STUDENT -->
+<section data-view="student" id="v-student" hidden>
+  <div class="wrap page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Student portal</p>
+        <h1 class="h-page" id="stName" style="margin-top:6px"></h1>
+        <p class="muted" id="stMeta"></p>
+      </div>
+      <div class="picker"><label for="studentSel">Viewing as</label><select id="studentSel"></select></div>
+    </div>
+    <div class="band" id="stBand"></div>
+    <div class="panel">
+      <div class="panel-head"><h2 class="h-panel">Fee statement 2026–27</h2><p class="muted small">Tick the items you want to pay now.</p></div>
+      <div id="stRows"></div>
+      <div class="paybar" id="stPayBar"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2 class="h-panel">Receipts</h2><p class="muted small" id="stRcCount"></p></div>
+      <div id="stReceipts"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section data-view="admin" id="v-admin" hidden>
+  <div class="wrap page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Accounts office</p>
+        <h1 class="h-page" style="margin-top:6px">Collections and dues</h1>
+        <p class="muted" id="adAsOf"></p>
+      </div>
+    </div>
+    <div class="band" id="adBand"></div>
+    <div class="grid2">
+      <div class="panel"><div class="panel-head"><h2 class="h-panel">Collected each month</h2><p class="muted small">Tuition and fees, excluding fines</p></div><div class="pad" id="adChart"></div></div>
+      <div class="panel"><div class="panel-head"><h2 class="h-panel">Status by course</h2></div><div class="pad"><div id="adCourses"></div>
+        <div class="legend"><span style="--c:var(--accent)">Collected</span><span style="--c:var(--bad)">Overdue</span><span style="--c:var(--accent-mid)">Not yet due</span></div></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2 class="h-panel">Students</h2><p class="muted small" id="adCount"></p></div>
+      <div class="filters">
+        <div class="field"><label for="fSearch">Search name or roll number</label><input class="inp" id="fSearch" type="search" placeholder="e.g. Priya or BCA25004"></div>
+        <div class="field"><label for="fCourse">Course</label><select id="fCourse"></select></div>
+        <div class="field"><label for="fStatus">Status</label><select id="fStatus">
+          <option value="">All students</option><option value="over">Overdue</option><option value="soon">Due soon</option><option value="ok">On track</option></select></div>
+      </div>
+      <div class="tablewrap" style="border:0;border-radius:0"><table class="t" id="adTable"></table></div>
+      <div class="foot-actions">
+        <button class="btn btn-ghost sm" type="button" data-action="more" id="moreBtn">Show more</button>
+        <button class="btn btn-primary sm" type="button" data-action="remind">Prepare reminders for overdue students</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2 class="h-panel">Recent payments</h2></div>
+      <div class="tablewrap" style="border:0;border-radius:0"><table class="t" id="adRecent"></table></div>
+      <div class="foot-actions"><span class="muted small">Payments made in this demo are kept in this browser only.</span><button class="btn btn-ghost sm" type="button" data-action="reset">Reset sample data</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div><b>Accounts office</b>Block A, ground floor<br>Orchard Hill College</div>
+    <div><b>Hours</b>Monday to Friday, 9:30 am to 4:30 pm<br>Saturday, 9:30 am to 1:00 pm</div>
+    <div><b>Contact</b><span class="mono">accounts@orchardhill.example</span><br><span class="mono">044 0000 0000</span> (sample number)</div>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay" hidden><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='ohc-fee-desk-v1';
+var COURSE_LIST=[
+  {code:'BCA',name:'BCA',t:22500,l:6000,d:4000,e:1800},
+  {code:'BSC',name:'B.Sc Computer Science',t:24000,l:7500,d:4000,e:1800},
+  {code:'BCM',name:'B.Com',t:15000,l:2500,d:3500,e:1500},
+  {code:'BBA',name:'BBA',t:19000,l:3000,d:4000,e:1600},
+  {code:'BAE',name:'B.A English',t:11000,l:2000,d:3000,e:1400}
+];
+var HEADS=[
+  {id:'t1',head:'Tuition fee, Term 1',due:'2026-07-15',key:'t'},
+  {id:'lab',head:'Lab and library fee',due:'2026-07-15',key:'l'},
+  {id:'dev',head:'Development fund',due:'2026-07-15',key:'d'},
+  {id:'exam',head:'End-semester exam fee',due:'2026-12-20',key:'e'},
+  {id:'t2',head:'Tuition fee, Term 2',due:'2027-01-15',key:'t'}
+];
+var SAMPLE='BCA25004';
+var ordinal=['','1st','2nd','3rd'];
+
+/* ---------- helpers ---------- */
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function pad(n,w){n=String(n);while(n.length<w)n='0'+n;return n}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function isoLocal(d){return d.getFullYear()+'-'+pad(d.getMonth()+1,2)+'-'+pad(d.getDate(),2)}
+function parse(s){var a=s.split('-');return Date.UTC(+a[0],a[1]-1,+a[2])}
+var TODAY=isoLocal(new Date());
+function daysTo(s){return Math.round((parse(s)-parse(TODAY))/864e5)}
+function fmtDate(s){return new Date(parse(s)).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
+function inr(n){return '₹'+Math.round(n).toLocaleString('en-IN')}
+function lk(n){return '₹'+(n/100000).toFixed(1)+' L'}
+function rno(n){return 'OHC/26-27/'+pad(n,5)}
+function fineOn(it,date){var late=Math.round((parse(date)-parse(it.due))/864e5);return late>0?Math.min(500,late*10):0}
+function isCounter(m){return m.indexOf('counter')>=0||m==='Demand draft'||m==='Cheque'}
+function courseOf(code){return COURSE_LIST.filter(function(c){return c.code===code})[0]}
+function sum(a,f){return a.reduce(function(s,x){return s+f(x)},0)}
+
+/* ---------- data ---------- */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gen(){
+  var r=rng(7312026),students=[],pays=[];
+  var F=['Priya','Karthik','Divya','Arun','Meena','Vignesh','Lakshmi','Harish','Nandhini','Surya','Keerthana','Dinesh','Swathi','Prakash','Anitha','Mohan','Revathi','Gokul','Sangeetha','Vishal','Janani','Rahul','Pooja','Naveen','Ishwarya','Sandeep','Deepika','Manoj','Aishwarya','Ajay'];
+  var I=['S','R','K','M','V','A','P','T','B','D'];
+  function pick(a){return a[Math.floor(r()*a.length)]}
+  function method(){var x=r();return x<.55?'UPI':x<.75?'Card':x<.9?'Net banking':'Cash (counter)'}
+  function between(a,b,x){var A=parse(a),B=parse(b),days=Math.floor((B-A)/864e5);return new Date(A+Math.floor(x*(days+1))*864e5).toISOString().slice(0,10)}
+  function payNow(stu,ids,date,m){
+    var its=ids.map(function(id){return stu.items.filter(function(i){return i.id===id})[0]});
+    var amt=sum(its,function(i){return i.amount}),fine=sum(its,function(i){return fineOn(i,date)});
+    var ctr=isCounter(m);
+    var p={tmp:'p'+pays.length,roll:stu.roll,date:date,method:m,items:ids.slice(),amount:amt+fine,fine:fine,mode:ctr?'counter':'online',ref:ctr?'CTR'+pad(Math.floor(r()*99999),5):'TXN'+(100000000+Math.floor(r()*899999999))};
+    its.forEach(function(i){i.paid=p.tmp});pays.push(p);
+  }
+  COURSE_LIST.forEach(function(c){[1,2,3].forEach(function(yr){for(var k=1;k<=6;k++){
+    var name=pick(F)+' '+pick(I),conc=null,rr=r(),p=r(),split=r(),m1=method(),m2=method(),ex=r();
+    if(rr<.12)conc={pct:25,label:'Merit concession'};else if(rr<.22)conc={pct:50,label:'First-graduate concession'};
+    var sample=(c.code==='BCA'&&yr===2&&k===4);
+    if(sample){name='Priya Dharshini S';conc={pct:25,label:'Merit concession'}}
+    var stu={roll:c.code+(27-yr)+pad(k,3),name:name,course:c.code,year:yr,sem:2*yr-1,conc:conc,
+      items:HEADS.map(function(h){var base=c[h.key];return {id:h.id,head:h.head,key:h.key,due:h.due,amount:(h.key==='t'&&conc)?Math.round(base*(1-conc.pct/100)):base,paid:null}})};
+    if(sample){payNow(stu,['t1'],'2026-07-08','UPI');payNow(stu,['dev'],'2026-07-14','Card')}
+    else if(p<.42){payNow(stu,['t1','lab','dev'],between('2026-07-01','2026-07-14',r()),m1);if(ex<.45)payNow(stu,['exam'],between('2026-12-01','2026-12-15',r()),m2)}
+    else if(p<.72){if(split<.3){payNow(stu,['t1'],between('2026-07-01','2026-07-14',r()),m1);payNow(stu,['lab','dev'],between('2026-07-20','2026-08-20',r()),m2)}else payNow(stu,['t1','lab','dev'],between('2026-07-01','2026-07-14',r()),m1)}
+    else if(p<.88){payNow(stu,['t1'],between('2026-07-05','2026-08-05',r()),m1)}
+    students.push(stu);
+  }})});
+  pays.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.roll<b.roll?-1:1)});
+  var map={};pays.forEach(function(p,i){p.rno=rno(1001+i);map[p.tmp]=p.rno;delete p.tmp});
+  students.forEach(function(s){s.items.forEach(function(it){if(it.paid)it.paid=map[it.paid]})});
+  return {students:students,pays:pays,next:1001+pays.length};
+}
+var S=null;
+function load(){
+  try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.students&&o.pays&&o.next)return o}}catch(e){}
+  return gen();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function stuBy(roll){return S.students.filter(function(s){return s.roll===roll})[0]}
+function payBy(r){return S.pays.filter(function(p){return p.rno===r})[0]}
+
+/* ---------- state logic ---------- */
+function itemState(it){
+  if(it.paid)return {k:'paid'};
+  var d=daysTo(it.due);
+  if(d<0)return {k:'over',days:-d,fine:Math.min(500,-d*10)};
+  if(d<=14)return {k:'soon',days:d,fine:0};
+  return {k:'up',days:d,fine:0};
+}
+function pillFor(st){
+  if(st.k==='paid')return '<span class="pill p-paid">Paid</span>';
+  if(st.k==='over')return '<span class="pill p-over">Overdue '+st.days+(st.days===1?' day':' days')+'</span>';
+  if(st.k==='soon')return '<span class="pill p-soon">'+(st.days===0?'Due today':'Due in '+st.days+(st.days===1?' day':' days'))+'</span>';
+  return '<span class="pill p-up">Upcoming</span>';
+}
+function agg(stu){
+  var unpaid=stu.items.filter(function(i){return !i.paid});
+  var a={total:sum(stu.items,function(i){return i.amount}),paid:0,out:0,over:0,fine:0,status:'ok',next:null,nextState:null,unpaid:unpaid};
+  stu.items.forEach(function(i){if(i.paid)a.paid+=i.amount});
+  unpaid.forEach(function(i){var s=itemState(i);a.out+=i.amount;if(s.k==='over'){a.over+=i.amount;a.fine+=s.fine}});
+  if(unpaid.some(function(i){return itemState(i).k==='over'}))a.status='over';
+  else if(unpaid.some(function(i){return itemState(i).k==='soon'}))a.status='soon';
+  if(unpaid.length){var u=unpaid.slice().sort(function(x,y){return x.due<y.due?-1:1})[0];a.next=u;a.nextState=itemState(u)}
+  return a;
+}
+function defaultSel(stu){return stu.items.filter(function(i){var k=itemState(i).k;return k==='over'||k==='soon'}).map(function(i){return i.id})}
+
+/* ---------- router ---------- */
+var VIEWS=['home','fees','student','admin'];
+function route(){
+  var h=(location.hash||'').slice(1);if(VIEWS.indexOf(h)<0)h='home';
+  $$('[data-view]').forEach(function(s){s.hidden=s.getAttribute('data-view')!==h});
+  $$('[data-nav]').forEach(function(a){if(a.getAttribute('data-nav')===h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(h==='student')renderStudent();
+  if(h==='admin')renderAdmin();
+  if(h==='home')renderHome();
+  window.scrollTo(0,0);
+}
+
+/* ---------- home + fees ---------- */
+function renderHome(){
+  var stu=stuBy(SAMPLE),a=agg(stu);
+  var rows=stu.items.map(function(it){var st=itemState(it);
+    return '<div class="st-row"><div><b style="font-weight:600">'+esc(it.head)+'</b><div class="muted small">Due '+fmtDate(it.due)+'</div></div><div class="amt">'+inr(it.amount)+'</div><div>'+pillFor(st)+'</div></div>'}).join('');
+  $('#heroStatement').innerHTML='<div class="st-top"><div><span class="eyebrow">Fee statement 2026–27</span><b>'+esc(stu.name)+'</b><span class="muted small">'+esc(stu.course==='BCA'?'BCA':courseOf(stu.course).name)+' · '+ordinal[stu.year]+' year · <span class="mono">'+stu.roll+'</span></span></div></div>'+rows+
+    '<div class="st-total"><span class="muted">Outstanding now</span><b>'+inr(a.out)+'</b></div><div style="margin-top:14px"><a class="btn btn-primary sm" href="#student" data-roll="'+stu.roll+'" data-action="goto-student">Open this statement</a></div>';
+  var ts=COURSE_LIST.map(function(c){return c.t}),es=COURSE_LIST.map(function(c){return c.e});
+  $('#deadlines').innerHTML=
+    '<div><span class="eyebrow">End-semester exam fee</span><span class="big">20 Dec</span><span class="muted">'+inr(Math.min.apply(null,es))+' to '+inr(Math.max.apply(null,es))+' depending on course.</span></div>'+
+    '<div><span class="eyebrow">Tuition, Term 2</span><span class="big">15 Jan</span><span class="muted">'+inr(Math.min.apply(null,ts))+' to '+inr(Math.max.apply(null,ts))+' per term, before concessions.</span></div>'+
+    '<div><span class="eyebrow">Late fine</span><span class="big">₹10 a day</span><span class="muted">Starts the day after the due date and stops at ₹500 per item.</span></div>';
+}
+function renderFees(){
+  var h='<thead><tr><th>Course</th><th class="r">Tuition per term</th><th class="r">Lab and library</th><th class="r">Development fund</th><th class="r">Exam fee</th><th class="r">Total for the year</th></tr></thead><tbody>';
+  COURSE_LIST.forEach(function(c){h+='<tr><td><b>'+esc(c.name)+'</b></td><td class="r num">'+inr(c.t)+'</td><td class="r num">'+inr(c.l)+'</td><td class="r num">'+inr(c.d)+'</td><td class="r num">'+inr(c.e)+'</td><td class="r num"><b>'+inr(2*c.t+c.l+c.d+c.e)+'</b></td></tr>'});
+  $('#feeTable').innerHTML=h+'</tbody>';
+}
+
+/* ---------- student ---------- */
+var curRoll=SAMPLE,selected=[];
+function fillSelect(){
+  var sel=$('#studentSel');
+  sel.innerHTML=S.students.map(function(s){return '<option value="'+s.roll+'">'+esc(s.name)+' · '+s.roll+'</option>'}).join('');
+  sel.value=curRoll;
+}
+function totalFor(stu,ids){
+  var its=stu.items.filter(function(i){return ids.indexOf(i.id)>=0&&!i.paid});
+  var amt=sum(its,function(i){return i.amount}),fine=sum(its,function(i){var s=itemState(i);return s.k==='over'?s.fine:0});
+  return {its:its,amt:amt,fine:fine,total:amt+fine};
+}
+function renderPayBar(){
+  var stu=stuBy(curRoll),t=totalFor(stu,selected),bar=$('#stPayBar');
+  if(!stu.items.some(function(i){return !i.paid})){bar.innerHTML='<div><b>All fees for 2026–27 are paid.</b><div class="muted small">Your receipts are listed below.</div></div>';return}
+  bar.innerHTML='<div><div class="muted small">'+t.its.length+(t.its.length===1?' item':' items')+' selected</div><div class="paytot">'+inr(t.total)+'</div>'+(t.fine?'<div class="small" style="color:var(--bad)">Includes '+inr(t.fine)+' late fine</div>':'<div class="muted small">No late fine</div>')+'</div>'+
+    '<button class="btn btn-primary" type="button" data-action="pay-open"'+(t.its.length?'':' disabled')+'>Pay '+(t.its.length?inr(t.total):'')+'</button>';
+}
+function renderStudent(){
+  fillSelect();
+  var stu=stuBy(curRoll),a=agg(stu),c=courseOf(stu.course);
+  $('#stName').textContent=stu.name;
+  $('#stMeta').innerHTML=esc(c.name)+' · '+ordinal[stu.year]+' year, semester '+stu.sem+' · <span class="mono">'+stu.roll+'</span>'+(stu.conc?' · '+esc(stu.conc.label)+' '+stu.conc.pct+'% on tuition':'');
+  var nextTxt=a.next?fmtDate(a.next.due):'None';
+  var nextSub=a.next?(a.nextState.k==='over'?'<span class="small" style="color:var(--bad)">'+a.nextState.days+' days late</span>':'<span class="small muted">'+esc(a.next.head)+'</span>'):'<span class="small muted">Nothing left to pay</span>';
+  $('#stBand').innerHTML=
+    '<div><span class="lab">Total for the year</span><span class="val">'+inr(a.total)+'</span></div>'+
+    '<div><span class="lab">Paid</span><span class="val">'+inr(a.paid)+'</span></div>'+
+    '<div><span class="lab">Balance</span><span class="val'+(a.over?' bad':'')+'">'+inr(a.out)+'</span>'+(a.fine?'<span class="small" style="color:var(--bad)">+ '+inr(a.fine)+' late fine</span>':'<span class="small muted">No late fine</span>')+'</div>'+
+    '<div><span class="lab">Next deadline</span><span class="val" style="font-size:1.2rem;line-height:1.5">'+nextTxt+'</span>'+nextSub+'</div>';
+  var rows='<div class="frow head"><span></span><span>Fee item</span><span>Due date</span><span>Amount</span><span>Status</span></div>';
+  stu.items.forEach(function(it){
+    var st=itemState(it),paid=st.k==='paid',note='';
+    if(stu.conc&&it.key==='t')note=stu.conc.pct+'% '+stu.conc.label.toLowerCase().replace(' concession','')+' concession applied';
+    rows+='<div class="frow'+(paid?' is-paid':'')+'"><div class="c-chk"><input type="checkbox" data-item="'+it.id+'" aria-label="Select '+esc(it.head)+'"'+(paid?' disabled':'')+(selected.indexOf(it.id)>=0?' checked':'')+'></div>'+
+      '<div class="c-name"><b>'+esc(it.head)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>'+
+      '<div class="c-due">Due '+fmtDate(it.due)+'</div>'+
+      '<div class="c-amt">'+inr(it.amount)+(st.k==='over'?'<small class="fine">+ '+inr(st.fine)+' late fine</small>':'')+'</div>'+
+      '<div class="c-status">'+pillFor(st)+(paid?'<button class="linkbtn" type="button" data-action="view-receipt" data-rno="'+esc(it.paid)+'">View receipt</button>':'')+'</div></div>';
+  });
+  $('#stRows').innerHTML=rows;
+  renderPayBar();
+  var ps=S.pays.filter(function(p){return p.roll===stu.roll}).sort(function(x,y){return x.rno<y.rno?1:-1});
+  $('#stRcCount').textContent=ps.length?ps.length+(ps.length===1?' payment':' payments'):'';
+  $('#stReceipts').innerHTML=ps.length?ps.map(function(p){return '<div class="rrow"><span class="mono">'+esc(p.rno)+'</span><span class="rr-date">'+fmtDate(p.date)+'</span><span class="rr-method">'+esc(p.method)+'</span><b class="num r" style="text-align:right">'+inr(p.amount)+'</b><button class="btn btn-ghost sm" type="button" data-action="view-receipt" data-rno="'+esc(p.rno)+'">View</button></div>'}).join(''):'<div class="empty">No payments yet. Receipts appear here as soon as you pay.</div>';
+}
+
+/* ---------- payments ---------- */
+function createPayment(stu,ids,method,ref){
+  var its=stu.items.filter(function(i){return ids.indexOf(i.id)>=0&&!i.paid});
+  if(!its.length)return null;
+  var amt=sum(its,function(i){return i.amount}),fine=sum(its,function(i){return fineOn(i,TODAY)});
+  var ctr=isCounter(method);
+  var p={rno:rno(S.next++),roll:stu.roll,date:TODAY,method:method,items:its.map(function(i){return i.id}),amount:amt+fine,fine:fine,mode:ctr?'counter':'online',
+    ref:ref||(ctr?'':'TXN'+(100000000+Math.floor(Math.random()*899999999)))};
+  its.forEach(function(i){i.paid=p.rno});S.pays.push(p);save();return p;
+}
+
+/* ---------- modal + toast ---------- */
+var lastFocus=null,locked=false,toastT=null;
+function openModal(html,opener){lastFocus=opener||document.activeElement;var m=$('#modal');m.innerHTML=html;$('#overlay').hidden=false;document.documentElement.classList.add('lock');m.scrollTop=0;var f=$('[data-autofocus]',m)||m;setTimeout(function(){f.focus()},0)}
+function setModal(html){var m=$('#modal');m.innerHTML=html;m.scrollTop=0;var f=$('[data-autofocus]',m)||m;f.focus()}
+function closeModal(){if(locked)return;$('#overlay').hidden=true;document.documentElement.classList.remove('lock');if(lastFocus&&lastFocus.focus&&document.body.contains(lastFocus))lastFocus.focus()}
+function toast(msg){var t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},4200)}
+function linesHTML(its,withFine){
+  var h='<div class="lines">';
+  its.forEach(function(i){h+='<div><span>'+esc(i.head)+'</span><span>'+inr(i.amount)+'</span></div>'});
+  var f=sum(its,function(i){var s=itemState(i);return s.k==='over'?s.fine:0});
+  if(withFine&&f)h+='<div class="fine"><span>Late fine</span><span>'+inr(f)+'</span></div>';
+  return {html:h,fine:f};
+}
+
+function openPay(stu,ids,opener){
+  var t=totalFor(stu,ids);if(!t.its.length)return;
+  var step=1,method='UPI',done=null;
+  var methods=[['UPI','UPI','Pay from any UPI app'],['Card','Debit or credit card','Visa, Mastercard and RuPay'],['Net banking','Net banking','Pick your bank on the next page']];
+  function view(){
+    if(step===1){
+      var L=linesHTML(t.its,true);
+      setModal('<h2 id="mTitle">Review payment</h2><p class="muted small">For '+esc(stu.name)+' · <span class="mono">'+stu.roll+'</span></p>'+L.html+'<div class="tot"><span>Total to pay</span><span>'+inr(t.total)+'</span></div></div>'+
+        '<div class="actions"><button class="btn btn-ghost" type="button" data-m="cancel">Cancel</button><button class="btn btn-primary" type="button" data-m="next" data-autofocus>Continue</button></div>');
+    }else if(step===2){
+      setModal('<h2 id="mTitle">Choose how to pay</h2><div class="methods">'+methods.map(function(m){return '<label class="method'+(m[0]===method?' on':'')+'"><input type="radio" name="meth" value="'+m[0]+'"'+(m[0]===method?' checked':'')+'><span><b>'+m[1]+'</b><span class="muted small">'+m[2]+'</span></span></label>'}).join('')+'</div>'+
+        '<p class="muted small">Demo mode. In a live system your bank or UPI app opens here. Nothing is charged.</p>'+
+        '<div class="actions"><button class="btn btn-ghost" type="button" data-m="back">Back</button><button class="btn btn-primary" type="button" data-m="pay" data-autofocus>Pay '+inr(t.total)+'</button></div>');
+      $$('input[name=meth]',$('#modal')).forEach(function(r){r.addEventListener('change',function(){method=r.value;$$('.method',$('#modal')).forEach(function(l){l.classList.toggle('on',l.querySelector('input').checked)})})});
+    }else if(step===3){
+      locked=true;
+      setModal('<div class="center" style="padding:16px 0"><div class="spin" aria-hidden="true"></div><h2 id="mTitle">Confirming your payment</h2><p class="muted small">Please keep this window open.</p></div>');
+      var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(function(){locked=false;done=createPayment(stu,ids,method);step=4;view()},reduce?500:1500);
+    }else{
+      if(!done){setModal('<h2 id="mTitle">Already paid</h2><p class="muted">These items were already paid. Your receipts are in the portal.</p><div class="actions"><button class="btn btn-primary" type="button" data-m="done" data-autofocus>Close</button></div>');return}
+      setModal('<div class="center"><div class="tick" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2 id="mTitle">Payment received</h2><p class="muted">'+inr(done.amount)+' paid by '+esc(done.method)+'</p></div>'+
+        '<dl class="kv"><dt>Receipt number</dt><dd class="mono">'+esc(done.rno)+'</dd><dt>Reference</dt><dd class="mono">'+esc(done.ref)+'</dd><dt>Date</dt><dd>'+fmtDate(done.date)+'</dd></dl>'+
+        '<div class="actions"><button class="btn btn-ghost" type="button" data-m="receipt">View receipt</button><button class="btn btn-primary" type="button" data-m="done" data-autofocus>Done</button></div>');
+    }
+  }
+  openModal('',opener);view();
+  $('#modal').onclick=function(e){var b=e.target.closest('[data-m]');if(!b)return;var a=b.getAttribute('data-m');
+    if(a==='cancel')closeModal();
+    else if(a==='next'){step=2;view()}
+    else if(a==='back'){step=1;view()}
+    else if(a==='pay'){step=3;view()}
+    else if(a==='receipt'){showReceipt(done.rno,opener)}
+    else if(a==='done'){closeModal();selected=defaultSel(stu);renderStudent();if(!$('#v-admin').hidden)renderAdmin()}};
+}
+
+function receiptText(p,stu){
+  var its=p.items.map(function(id){return stu.items.filter(function(i){return i.id===id})[0]});
+  var L=['Orchard Hill College · Fee receipt','Receipt: '+p.rno,'Date: '+fmtDate(p.date),'Student: '+stu.name+' ('+stu.roll+')','Course: '+courseOf(stu.course).name+', '+ordinal[stu.year]+' year'];
+  its.forEach(function(i){L.push(i.head+': '+inr(i.amount))});
+  if(p.fine)L.push('Late fine: '+inr(p.fine));
+  L.push('Total paid: '+inr(p.amount),'Method: '+p.method+(p.ref?' ('+p.ref+')':''));return L.join('\n');
+}
+function showReceipt(r,opener){
+  var p=payBy(r);if(!p)return;var stu=stuBy(p.roll);
+  var its=p.items.map(function(id){return stu.items.filter(function(i){return i.id===id})[0]});
+  var h='<div class="receipt-head"><div><span class="eyebrow">Fee receipt</span><h2 id="mTitle">Orchard Hill College</h2></div><div style="text-align:right"><div class="mono">'+esc(p.rno)+'</div><div class="muted small">'+fmtDate(p.date)+'</div></div></div>'+
+    '<dl class="kv"><dt>Received from</dt><dd>'+esc(stu.name)+' · <span class="mono">'+stu.roll+'</span></dd><dt>Course</dt><dd>'+esc(courseOf(stu.course).name)+', '+ordinal[stu.year]+' year</dd><dt>Method</dt><dd>'+esc(p.method)+(p.ref?' · <span class="mono">'+esc(p.ref)+'</span>':'')+'</dd></dl>'+
+    '<div class="lines">'+its.map(function(i){return '<div><span>'+esc(i.head)+'</span><span>'+inr(i.amount)+'</span></div>'}).join('')+(p.fine?'<div class="fine"><span>Late fine</span><span>'+inr(p.fine)+'</span></div>':'')+'<div class="tot"><span>Total paid</span><span>'+inr(p.amount)+'</span></div></div>'+
+    '<div id="copyArea"></div><div class="actions"><button class="btn btn-ghost" type="button" data-m="copy">Copy receipt details</button><button class="btn btn-primary" type="button" data-m="close" data-autofocus>Close</button></div>';
+  if($('#overlay').hidden)openModal(h,opener);else setModal(h);
+  $('#modal').onclick=function(e){var b=e.target.closest('[data-m]');if(!b)return;var a=b.getAttribute('data-m');
+    if(a==='close'){closeModal();if(!$('#v-student').hidden)renderStudent()}
+    else if(a==='copy'){var txt=receiptText(p,stu);
+      var fallback=function(){$('#copyArea').innerHTML='<textarea class="copybox" readonly aria-label="Receipt details"></textarea>';var ta=$('#copyArea textarea');ta.value=txt;ta.focus();ta.select();toast('Select the text and copy it.')};
+      try{navigator.clipboard.writeText(txt).then(function(){toast('Receipt details copied')},fallback)}catch(err){fallback()}}};
+}
+
+function openCounter(stu,opener){
+  var its=stu.items.filter(function(i){return !i.paid});if(!its.length)return;
+  var h='<h2 id="mTitle">Record counter payment</h2><p class="muted small">'+esc(stu.name)+' · <span class="mono">'+stu.roll+'</span></p><div class="methods" id="cItems">'+
+    its.map(function(i){var s=itemState(i);return '<label class="method on"><input type="checkbox" data-c="'+i.id+'" checked><span><b>'+esc(i.head)+'</b><span class="muted small">'+inr(i.amount)+(s.k==='over'?' + '+inr(s.fine)+' late fine':'')+' · due '+fmtDate(i.due)+'</span></span></label>'}).join('')+'</div>'+
+    '<div class="field"><label for="cMethod">Payment method</label><select id="cMethod"><option>Cash (counter)</option><option>Cheque</option><option>Demand draft</option></select></div>'+
+    '<div class="field"><label for="cRef">Cheque or DD number (optional)</label><input class="inp" id="cRef" type="text" maxlength="24" autocomplete="off"></div>'+
+    '<div class="lines"><div class="tot"><span>Amount received</span><span id="cTot"></span></div></div>'+
+    '<div class="actions"><button class="btn btn-ghost" type="button" data-m="cancel">Cancel</button><button class="btn btn-primary" type="button" data-m="save" data-autofocus>Record payment</button></div>';
+  openModal(h,opener);
+  function ids(){return $$('[data-c]',$('#modal')).filter(function(c){return c.checked}).map(function(c){return c.getAttribute('data-c')})}
+  function upd(){var t=totalFor(stu,ids());$('#cTot').textContent=inr(t.total);$$('#cItems .method').forEach(function(l){l.classList.toggle('on',l.querySelector('input').checked)});$('[data-m=save]').disabled=!t.its.length}
+  $('#modal').onchange=upd;upd();
+  $('#modal').onclick=function(e){var b=e.target.closest('[data-m]');if(!b)return;var a=b.getAttribute('data-m');
+    if(a==='cancel')closeModal();
+    else if(a==='save'){var sel=ids();if(!sel.length)return;var ref=($('#cRef').value||'').trim().slice(0,24);var p=createPayment(stu,sel,$('#cMethod').value,ref);closeModal();renderAdmin();if(p)toast('Receipt '+p.rno+' recorded for '+stu.name)}};
+}
+
+/* ---------- admin ---------- */
+var filt={q:'',course:'',status:'',limit:10};
+function chartSVG(){
+  var start=new Date(Date.UTC(2026,6,1)),now=new Date(parse(TODAY)),months=[];
+  for(var d=new Date(start);d<=now&&months.length<12||months.length<6;d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1))){
+    months.push({key:d.toISOString().slice(0,7),label:d.toLocaleDateString('en-IN',{month:'short',timeZone:'UTC'}),v:0});
+  }
+  S.pays.forEach(function(p){var m=months.filter(function(x){return x.key===p.date.slice(0,7)})[0];if(m)m.v+=p.amount-p.fine});
+  var max=Math.max.apply(null,months.map(function(m){return m.v}))||1;
+  var steps=[50000,100000,200000,250000,500000,1000000],step=steps[steps.length-1];
+  for(var i=0;i<steps.length;i++){if(Math.ceil(max/steps[i])<=5){step=steps[i];break}}
+  var top=Math.ceil(max/step)*step,W=480,H=250,ml=40,mr=8,mt=22,mb=28,pw=W-ml-mr,ph=H-mt-mb;
+  function y(v){return mt+ph-(v/top)*ph}
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Monthly collections in lakh rupees. '+months.map(function(m){return m.label+' '+lk(m.v)}).join(', ')+'">';
+  s+='<text class="axis" x="0" y="11">₹ lakh</text>';
+  for(var v=0;v<=top;v+=step){s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)" stroke-width="1"/><text class="axis" x="'+(ml-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+(v/100000).toFixed(1)+'</text>'}
+  var bw=pw/months.length;
+  months.forEach(function(m,i){var x=ml+i*bw+bw*.2,w=bw*.6,last=(i===months.length-1||months[i+1]===undefined);
+    var cur=m.key===TODAY.slice(0,7);
+    s+='<rect x="'+x+'" y="'+y(m.v)+'" width="'+w+'" height="'+Math.max(0,mt+ph-y(m.v))+'" rx="2" fill="'+(cur?'var(--accent)':'var(--accent-mid)')+'"/>';
+    if(m.v>0&&(months.length<=8||cur))s+='<text class="val" x="'+(x+w/2)+'" y="'+(y(m.v)-5)+'" text-anchor="middle">'+(m.v/100000).toFixed(1)+'</text>';
+    s+='<text class="axis" x="'+(x+w/2)+'" y="'+(H-9)+'" text-anchor="middle">'+m.label+'</text>';
+  });
+  return s+'</svg>';
+}
+function renderAdmin(){
+  var all=S.students.map(function(s){return {s:s,a:agg(s)}});
+  var collected=sum(all,function(x){return x.a.paid});
+  var overdue=sum(all,function(x){return x.a.over});
+  var due30=0,dueSo=0,paidSo=0,overN=0;
+  S.students.forEach(function(s){s.items.forEach(function(i){var d=daysTo(i.due);
+    if(!i.paid&&d>=0&&d<=30)due30+=i.amount;
+    if(d<=0){dueSo+=i.amount;if(i.paid)paidSo+=i.amount}})});
+  all.forEach(function(x){if(x.a.status==='over')overN++});
+  var rate=dueSo?Math.round(paidSo/dueSo*100):100;
+  $('#adAsOf').textContent='As of '+fmtDate(TODAY)+' · '+S.students.length+' students · academic year 2026–27';
+  $('#adBand').innerHTML=
+    '<div><span class="lab">Collected this year</span><span class="val">'+lk(collected)+'</span><span class="small muted">'+S.pays.length+' payments</span></div>'+
+    '<div><span class="lab">Overdue</span><span class="val bad">'+lk(overdue)+'</span><span class="small muted">'+overN+' students</span></div>'+
+    '<div><span class="lab">Due in 30 days</span><span class="val">'+lk(due30)+'</span><span class="small muted">Not yet paid</span></div>'+
+    '<div><span class="lab">Collection rate</span><span class="val">'+rate+'%</span><span class="small muted">Of fees due so far</span></div>';
+  $('#adChart').innerHTML=chartSVG();
+  $('#adCourses').innerHTML=COURSE_LIST.map(function(c){
+    var xs=all.filter(function(x){return x.s.course===c.code}),tot=sum(xs,function(x){return x.a.total}),pd=sum(xs,function(x){return x.a.paid}),ov=sum(xs,function(x){return x.a.over});
+    var ds=0,dp=0;xs.forEach(function(x){x.s.items.forEach(function(i){if(daysTo(i.due)<=0){ds+=i.amount;if(i.paid)dp+=i.amount}})});
+    var r=ds?Math.round(dp/ds*100):100;
+    return '<div class="cbar"><div><b style="font-weight:600">'+esc(c.name)+'</b><div class="muted small">'+xs.length+' students</div></div>'+
+      '<div class="track" role="img" aria-label="'+esc(c.name)+': '+Math.round(pd/tot*100)+'% collected, '+Math.round(ov/tot*100)+'% overdue, rest not yet due"><i class="s-paid" style="width:'+(pd/tot*100)+'%"></i><i class="s-over" style="width:'+(ov/tot*100)+'%"></i><i class="s-later" style="width:'+((tot-pd-ov)/tot*100)+'%"></i></div>'+
+      '<div class="r small" style="text-align:right"><b>'+r+'%</b> of due<div class="muted">'+lk(ov)+' overdue</div></div></div>'}).join('');
+  var fc=$('#fCourse');if(!fc.options.length)fc.innerHTML='<option value="">All courses</option>'+COURSE_LIST.map(function(c){return '<option value="'+c.code+'">'+esc(c.name)+'</option>'}).join('');
+  var q=filt.q.toLowerCase();
+  var rows=all.filter(function(x){return (!filt.course||x.s.course===filt.course)&&(!filt.status||x.a.status===filt.status)&&(!q||x.s.name.toLowerCase().indexOf(q)>=0||x.s.roll.toLowerCase().indexOf(q)>=0)})
+    .sort(function(x,y){var o={over:0,soon:1,ok:2};return o[x.a.status]-o[y.a.status]||y.a.over-x.a.over||(x.s.roll<y.s.roll?-1:1)});
+  var shown=rows.slice(0,filt.limit);
+  $('#adCount').textContent=rows.length?'Showing '+shown.length+' of '+rows.length:'';
+  var h='<thead><tr><th>Student</th><th>Course</th><th class="r">Paid</th><th class="r">Outstanding</th><th>Next due</th><th>Status</th><th></th></tr></thead><tbody>';
+  if(!rows.length)h+='<tr><td colspan="7" class="muted" style="padding:28px 14px">No students match these filters.</td></tr>';
+  shown.forEach(function(x){var s=x.s,a=x.a;
+    var pill=a.status==='over'?'<span class="pill p-over">Overdue</span>':a.status==='soon'?'<span class="pill p-soon">Due soon</span>':(a.unpaid.length?'<span class="pill p-up">On track</span>':'<span class="pill p-paid">Paid in full</span>');
+    var nxt=a.next?fmtDate(a.next.due)+(a.nextState.k==='over'?'<div class="small" style="color:var(--bad)">'+a.nextState.days+' days late</div>':''):'<span class="muted">None</span>';
+    h+='<tr><td class="who"><b><button class="linkbtn" type="button" data-action="goto-student" data-roll="'+s.roll+'" style="font-size:14px;text-decoration:none">'+esc(s.name)+'</button></b><span class="mono">'+s.roll+'</span></td><td>'+esc(courseOf(s.course).name)+'<div class="muted small">'+ordinal[s.year]+' year</div></td>'+
+      '<td class="r num">'+inr(a.paid)+'</td><td class="r num">'+inr(a.out)+(a.fine?'<div class="small" style="color:var(--bad)">+ '+inr(a.fine)+' fine</div>':'')+'</td><td>'+nxt+'</td><td>'+pill+'</td>'+
+      '<td class="r"><button class="btn btn-ghost sm" type="button" data-action="counter-open" data-roll="'+s.roll+'"'+(a.unpaid.length?'':' disabled')+'>Record payment</button></td></tr>'});
+  $('#adTable').innerHTML=h+'</tbody>';
+  $('#moreBtn').hidden=rows.length<=filt.limit;
+  var rc=S.pays.slice().sort(function(x,y){return x.rno<y.rno?1:-1}).slice(0,8);
+  $('#adRecent').innerHTML='<thead><tr><th>Receipt</th><th>Student</th><th>Date</th><th>Method</th><th class="r">Amount</th></tr></thead><tbody>'+rc.map(function(p){var s=stuBy(p.roll);return '<tr><td><button class="linkbtn mono" type="button" data-action="view-receipt" data-rno="'+esc(p.rno)+'" style="text-decoration:none">'+esc(p.rno)+'</button></td><td>'+esc(s.name)+'<div class="muted small mono">'+s.roll+'</div></td><td>'+fmtDate(p.date)+'</td><td>'+esc(p.method)+'</td><td class="r num"><b>'+inr(p.amount)+'</b></td></tr>'}).join('')+'</tbody>';
+}
+
+/* ---------- events ---------- */
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('ohc-theme',t)}catch(e){}syncThemeBtn()}
+function isDark(){var t=document.documentElement.getAttribute('data-theme');if(t)return t==='dark';return !!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function syncThemeBtn(){$('#themeBtn').textContent=isDark()?'Light mode':'Dark mode'}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-action]');
+  if(e.target===$('#overlay')){closeModal();return}
+  if(!b)return;
+  var a=b.getAttribute('data-action');
+  if(a==='theme')setTheme(isDark()?'light':'dark');
+  else if(a==='goto-student'){curRoll=b.getAttribute('data-roll');selected=defaultSel(stuBy(curRoll));if(location.hash==='#student')renderStudent();else{location.hash='student'}e.preventDefault()}
+  else if(a==='pay-open')openPay(stuBy(curRoll),selected.slice(),b);
+  else if(a==='view-receipt')showReceipt(b.getAttribute('data-rno'),b);
+  else if(a==='counter-open')openCounter(stuBy(b.getAttribute('data-roll')),b);
+  else if(a==='more'){filt.limit+=10;renderAdmin()}
+  else if(a==='remind'){var n=S.students.filter(function(s){var a2=agg(s);return a2.status==='over'&&(!filt.course||s.course===filt.course)}).length;toast(n?'Reminder list ready for '+n+' overdue students. This demo does not send messages.':'No overdue students in this view.')}
+  else if(a==='reset'){try{localStorage.removeItem(KEY)}catch(err){}S=gen();selected=defaultSel(stuBy(curRoll));renderAdmin();toast('Sample data restored')}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='studentSel'){curRoll=t.value;selected=defaultSel(stuBy(curRoll));renderStudent()}
+  else if(t.matches&&t.matches('input[data-item]')){var id=t.getAttribute('data-item'),i=selected.indexOf(id);if(t.checked&&i<0)selected.push(id);if(!t.checked&&i>=0)selected.splice(i,1);renderPayBar()}
+  else if(t.id==='fCourse'){filt.course=t.value;filt.limit=10;renderAdmin()}
+  else if(t.id==='fStatus'){filt.status=t.value;filt.limit=10;renderAdmin()}
+});
+document.addEventListener('input',function(e){if(e.target.id==='fSearch'){filt.q=e.target.value.trim();filt.limit=10;renderAdmin()}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#overlay').hidden)closeModal()});
+window.addEventListener('hashchange',route);
+
+/* ---------- start ---------- */
+try{var th=localStorage.getItem('ohc-theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th)}catch(e){}
+S=load();selected=defaultSel(stuBy(curRoll));
+renderFees();syncThemeBtn();route();
+})();
+</script>
+
+</body></html>
